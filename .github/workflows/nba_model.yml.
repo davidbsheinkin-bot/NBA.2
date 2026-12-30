@@ -1,0 +1,36 @@
+name: Daily NBA Model Auto Run
+
+on:
+  schedule:
+    # 15:00 UTC = 17:00 שעון ישראל (חורף) / 18:00 (קיץ)
+    - cron: '0 15 * * *'
+  workflow_dispatch: # מאפשר לך גם ללחוץ ידנית Run workflow לבדיקה
+
+permissions:
+  contents: write
+
+jobs:
+  run-nba-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests pandas numpy scipy tzdata
+
+      - name: Run NBA model
+        run: python run_model.py
+
+      - name: Commit and push updated data
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/nba_latest_slate.json data/nba_unified_history.csv
+          git diff --staged --quiet || git commit -m "Auto-update NBA predictions"
+          git push
